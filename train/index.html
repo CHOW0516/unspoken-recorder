@@ -49,7 +49,7 @@
       <li>Sit in good light with your whole face, chin included, inside the oval. No mask, and keep your hands away from your mouth.</li>
       <li>Read the sentence first. Hold the <b>Space</b> key (or the button on a phone), wait for the red frame, mouth it word for word, then let go.</li>
       <li>Move your lips as if you were talking normally. Do not make a sound.</li>
-      <li>Keep this page open until you save.</li>
+      <li>Record all the sentences first. At the end, you download them together as one file. Keep this page open until then.</li>
     </ul>
     <button id="startButton" class="primary" disabled>Turn on camera</button>
   </section>
@@ -65,7 +65,7 @@
     <p class="status" id="status" role="status"></p>
     <button id="recordButton" class="primary">Hold to record</button>
     <button id="undoButton" disabled>Redo last clip</button>
-    <button id="saveButton" disabled>Save clips</button>
+    <button id="saveButton" class="primary" hidden>Download all clips</button>
   </section>
 
   <p class="status" id="error" role="alert"></p>
@@ -519,10 +519,11 @@ function showPrompt() {
   const isFinished = clips.length === prompts.length;
   element("progress").textContent = `${clips.length} of ${prompts.length} clips done`;
   element("question").textContent = isFinished ? "" : `They ask: "${prompts[clips.length].question}"`;
-  element("answer").textContent = isFinished ? "All done. Now save your clips." : prompts[clips.length].answer;
-  element("recordButton").disabled = isFinished;
+  element("answer").textContent = isFinished ? "All done. Thank you!" : prompts[clips.length].answer;
+  element("recordButton").hidden = isFinished;
   element("undoButton").disabled = clips.length === 0;
-  element("saveButton").disabled = clips.length === 0;
+  element("saveButton").hidden = !isFinished;
+  element("saveButton").textContent = `Download all ${prompts.length} clips`;
 }
 
 function personCode() {
@@ -548,7 +549,9 @@ async function turnOnCamera() {
     return;
   }
   cameraStream.getVideoTracks()[0].addEventListener("ended", () => {
-    element("error").textContent = "The camera stopped. Save your clips now, then reload the page.";
+    element("error").textContent = "The camera stopped. Download the clips you have, then reload the page.";
+    element("saveButton").textContent = "Download clips";
+    element("saveButton").hidden = clips.length === 0;
   });
   element("preview").srcObject = cameraStream;
   element("intro").hidden = true;
@@ -585,7 +588,7 @@ function startRecording() {
     const extension = mimeType.startsWith("video/mp4") ? "mp4" : "webm";
     clips.push({ fileName: `${prompts[clips.length].fileName}.${extension}`, blob: new Blob(chunks, { type: mimeType }) });
     isSaved = false;
-    element("status").textContent = clips.length === prompts.length ? "All clips recorded. Press Save clips before you close this page." : "Recorded. Next one.";
+    element("status").textContent = clips.length === prompts.length ? "Last step: press the download button before you close this page." : "Recorded. Next one.";
     showPrompt();
   };
   recorder.start();
