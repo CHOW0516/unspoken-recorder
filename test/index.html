@@ -177,7 +177,7 @@ function startRecording() {
     const extension = mimeType.startsWith("video/mp4") ? "mp4" : "webm";
     clips.push({ fileName: `${prompts[clips.length].fileName}.${extension}`, blob: new Blob(chunks, { type: mimeType }) });
     isSaved = false;
-    element("status").textContent = "Saved. Next one.";
+    element("status").textContent = clips.length === prompts.length ? "All clips recorded. Press Save clips before you close this page." : "Recorded. Next one.";
     showPrompt();
   };
   recorder.start();
