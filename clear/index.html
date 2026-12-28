@@ -26,6 +26,7 @@
   .consent h2 { font-size: 20px; margin: 12px 0 0; }
   #recordButton { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
   .style-tip { background: #fff; border-left: 6px solid #2f6fd1; border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
+  .answer .now { background: #2f6fd1; color: #fff; border-radius: 6px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -75,11 +76,13 @@
 
 <script>
 const MOUTHING_STYLES = [
-  { fileLabel: "normal", tip: "<b>Part 1: normal.</b> Move your lips as if you were talking to a friend." },
-  { fileLabel: "clear", tip: "<b>Part 2: slow and clear.</b> Open your mouth wider, shape every word fully, and take about twice as long." },
+  { fileLabel: "normal", isPaced: false, tip: "<b>Part 1: normal.</b> Move your lips as if you were talking to a friend." },
+  { fileLabel: "clear", isPaced: true, tip: "<b>Part 2: slow and clear.</b> When you start, a blue mark moves from word to word. Mouth each word only while it is blue, and open your mouth wider than usual." },
 ];
 const SHORTEST_CLIP_MS = 700;
 const LONGEST_CLIP_MS = 12000;
+const PACE_START_MS = 500;
+const PACE_WORD_MS = 600;
 
 // Everyone gets the same 10 sentences, so people can be compared.
 const QUESTIONS = [
@@ -94,13 +97,15 @@ let cameraStream = null;
 let mediaRecorder = null;
 let isSaved = true;
 let agreedAt = null;
+let paceTimers = [];
+let isPaceDone = false;
 
 function buildPrompts() {
   const allPrompts = [];
   for (const style of MOUTHING_STYLES) {
     const round = [];
     QUESTIONS.forEach((entry, questionIndex) => entry.answers.forEach((answer, answerIndex) => {
-      round.push({ question: entry.question, answer, tip: style.tip, fileName: `q${questionIndex + 1}_a${answerIndex + 1}_${style.fileLabel}` });
+      round.push({ question: entry.question, answer, tip: style.tip, isPaced: style.isPaced, fileName: `q${questionIndex + 1}_a${answerIndex + 1}_${style.fileLabel}` });
     }));
     for (let last = round.length - 1; last > 0; last--) {
       const other = Math.floor(Math.random() * (last + 1));
@@ -156,6 +161,20 @@ async function turnOnCamera() {
   showPrompt();
 }
 
+// Marks the words one after another, so that everyone mouths the clear part at the same slow speed.
+function startPacing(answer) {
+  const words = answer.split(" ").map((word) => Object.assign(document.createElement("span"), { textContent: word }));
+  element("answer").replaceChildren(...words.flatMap((word) => [word, " "]));
+  paceTimers = words.map((word, wordIndex) => setTimeout(() => {
+    words.forEach((other) => other.classList.toggle("now", other === word));
+  }, PACE_START_MS + wordIndex * PACE_WORD_MS));
+  paceTimers.push(setTimeout(() => {
+    words.forEach((word) => word.classList.remove("now"));
+    isPaceDone = true;
+    element("status").textContent = "Keep still for a moment, then let go.";
+  }, PACE_START_MS + words.length * PACE_WORD_MS));
+}
+
 function startRecording() {
   if (mediaRecorder || !cameraStream || clips.length === prompts.length) return;
   const chunks = [];
@@ -171,15 +190,23 @@ function startRecording() {
   recorder.onstart = () => {
     startedAt = performance.now();
     element("cameraFrame").classList.add("recording");
-    element("status").textContent = "Recording. Mouth the answer, keep still for a moment, then let go.";
+    isPaceDone = !prompts[clips.length].isPaced;
+    element("status").textContent = isPaceDone ? "Recording. Mouth the answer, keep still for a moment, then let go." : "Recording. Follow the blue word.";
+    if (!isPaceDone) startPacing(prompts[clips.length].answer);
   };
   recorder.ondataavailable = (event) => chunks.push(event.data);
   recorder.onstop = () => {
     clearTimeout(longestTimer);
+    paceTimers.forEach(clearTimeout);
     mediaRecorder = null;
     element("cameraFrame").classList.remove("recording");
     if (!startedAt || performance.now() - startedAt < SHORTEST_CLIP_MS) {
       element("status").textContent = "Too short. Hold the key a little longer.";
+      return;
+    }
+    if (!isPaceDone) {
+      showPrompt();
+      element("status").textContent = "Too early. Keep holding until the blue mark has passed the last word.";
       return;
     }
     const extension = mimeType.startsWith("video/mp4") ? "mp4" : "webm";
