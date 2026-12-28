@@ -35,7 +35,7 @@
   <h1>Unspoken: normal and clear mouthing</h1>
 
   <section id="intro">
-    <p>We are building an app that lets people who cannot speak make phone calls by mouthing words to a camera. Please help us find out if slow, clear mouthing is easier to read. You will silently mouth 10 short sentences normally, and then the same 10 slowly and clearly. It takes about 5 minutes.</p>
+    <p>We are building an app that lets people who cannot speak make phone calls by mouthing words to a camera. Please help us find out if slow, clear mouthing is easier to read. You will silently mouth 10 short sentences at two speeds: talking speed, and slow and clear. It takes about 5 minutes.</p>
     <div class="consent">
       <h2>What you agree to</h2>
       <ul>
@@ -49,8 +49,8 @@
     </div>
     <ul>
       <li>Sit in good light and close to the camera, so that your face fills the oval, chin included. No mask, and keep your hands away from your mouth.</li>
-      <li>Read the sentence first. Hold the <b>Space</b> key (or the button on a phone) and wait for the red frame. Mouth the sentence word for word. Keep your lips still for a moment, then let go.</li>
-      <li>Do not make a sound. The page tells you when to change from normal to slow and clear.</li>
+      <li>Read the sentence first. Hold the <b>Space</b> key (or the button on a phone). A blue mark moves from word to word: mouth each word when it turns blue. Keep your lips still for a moment, then let go.</li>
+      <li>Do not make a sound. The page shows you the speed.</li>
       <li>Record all the sentences first. At the end, you download them together as one file. Keep this page open until then.</li>
     </ul>
     <button id="startButton" class="primary" disabled>Turn on camera</button>
@@ -76,13 +76,12 @@
 
 <script>
 const MOUTHING_STYLES = [
-  { fileLabel: "normal", isPaced: false, tip: "<b>Part 1: normal.</b> Move your lips as if you were talking to a friend." },
-  { fileLabel: "clear", isPaced: true, tip: "<b>Part 2: slow and clear.</b> When you start, a blue mark moves from word to word. Mouth each word only while it is blue, and open your mouth wider than usual." },
+  { fileLabel: "normal", wordMs: 300, tip: "<b>Talking speed.</b> A blue mark moves quickly from word to word. Follow it, and move your lips as if you were talking to a friend." },
+  { fileLabel: "clear", wordMs: 600, tip: "<b>Slow and clear.</b> The blue mark moves slowly. Mouth each word only while it is blue, and open your mouth wider than usual." },
 ];
 const SHORTEST_CLIP_MS = 700;
 const LONGEST_CLIP_MS = 12000;
 const PACE_START_MS = 500;
-const PACE_WORD_MS = 600;
 
 // Everyone gets the same 10 sentences, so people can be compared.
 const QUESTIONS = [
@@ -102,10 +101,13 @@ let isPaceDone = false;
 
 function buildPrompts() {
   const allPrompts = [];
-  for (const style of MOUTHING_STYLES) {
+  // People with an odd number start with the slow part, so that practice helps both ways equally.
+  const startsSlow = Number(personCode().slice(1)) % 2 === 1;
+  const orderedStyles = startsSlow ? [...MOUTHING_STYLES].reverse() : MOUTHING_STYLES;
+  for (const [partIndex, style] of orderedStyles.entries()) {
     const round = [];
     QUESTIONS.forEach((entry, questionIndex) => entry.answers.forEach((answer, answerIndex) => {
-      round.push({ question: entry.question, answer, tip: style.tip, isPaced: style.isPaced, fileName: `q${questionIndex + 1}_a${answerIndex + 1}_${style.fileLabel}` });
+      round.push({ question: entry.question, answer, tip: `Part ${partIndex + 1} of 2: ${style.tip}`, wordMs: style.wordMs, fileName: `q${questionIndex + 1}_a${answerIndex + 1}_${style.fileLabel}` });
     }));
     for (let last = round.length - 1; last > 0; last--) {
       const other = Math.floor(Math.random() * (last + 1));
@@ -161,18 +163,18 @@ async function turnOnCamera() {
   showPrompt();
 }
 
-// Marks the words one after another, so that everyone mouths the clear part at the same slow speed.
-function startPacing(answer) {
+// Marks the words one after another, so that everyone mouths each part at the same speed.
+function startPacing({ answer, wordMs }) {
   const words = answer.split(" ").map((word) => Object.assign(document.createElement("span"), { textContent: word }));
   element("answer").replaceChildren(...words.flatMap((word) => [word, " "]));
   paceTimers = words.map((word, wordIndex) => setTimeout(() => {
     words.forEach((other) => other.classList.toggle("now", other === word));
-  }, PACE_START_MS + wordIndex * PACE_WORD_MS));
+  }, PACE_START_MS + wordIndex * wordMs));
   paceTimers.push(setTimeout(() => {
     words.forEach((word) => word.classList.remove("now"));
     isPaceDone = true;
     element("status").textContent = "Keep still for a moment, then let go.";
-  }, PACE_START_MS + words.length * PACE_WORD_MS));
+  }, PACE_START_MS + words.length * wordMs));
 }
 
 function startRecording() {
@@ -190,9 +192,9 @@ function startRecording() {
   recorder.onstart = () => {
     startedAt = performance.now();
     element("cameraFrame").classList.add("recording");
-    isPaceDone = !prompts[clips.length].isPaced;
-    element("status").textContent = isPaceDone ? "Recording. Mouth the answer, keep still for a moment, then let go." : "Recording. Follow the blue word.";
-    if (!isPaceDone) startPacing(prompts[clips.length].answer);
+    isPaceDone = false;
+    element("status").textContent = "Recording. Follow the blue word.";
+    startPacing(prompts[clips.length]);
   };
   recorder.ondataavailable = (event) => chunks.push(event.data);
   recorder.onstop = () => {
@@ -212,7 +214,7 @@ function startRecording() {
     const extension = mimeType.startsWith("video/mp4") ? "mp4" : "webm";
     clips.push({ fileName: `${prompts[clips.length].fileName}.${extension}`, blob: new Blob(chunks, { type: mimeType }) });
     isSaved = false;
-    element("status").textContent = clips.length === prompts.length ? "Last step: press the download button before you close this page." : clips.length === prompts.length / 2 ? "Part 1 is done. From now on, mouth slowly and clearly." : "Recorded. Next one.";
+    element("status").textContent = clips.length === prompts.length ? "Last step: press the download button before you close this page." : clips.length === prompts.length / 2 ? "Part 1 is done. The speed changes now. Read the blue box." : "Recorded. Next one.";
     showPrompt();
   };
   recorder.start();
