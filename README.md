@@ -4,5 +4,6 @@ Recording pages for volunteers who help Unspoken, an app that lets people who ca
 
 - `test/`: 40 sentences, used only to test the lip reading
 - `train/`: 40 sentences, used to train the lip reading
+- `clear/`: 10 sentences mouthed twice, normally and then slowly and clearly, to compare the two
 
 The pages upload nothing. The clips stay on the volunteer's device until they send the saved file themselves. Never add recordings to this repository.
