@@ -48,7 +48,7 @@
       <label><input type="checkbox" id="agreeBox"> I have read this and I agree to be recorded</label>
     </div>
     <ul>
-      <li>Sit in good light and close to the camera, so that your face fills the oval, chin included. No mask, and keep your hands away from your mouth.</li>
+      <li>Sit in good light, about an arm's length from the camera. Your whole face, chin included, should fit inside the oval with some space around it. No mask, and keep your hands away from your mouth.</li>
       <li>Read the sentence first. Hold the <b>Space</b> key (or the button on a phone). A blue mark moves from word to word: mouth each word when it turns blue. Keep your lips still for a moment, then let go.</li>
       <li>Do not make a sound. The page shows you the speed.</li>
       <li>Record all the sentences first. At the end, you download them together as one file. Keep this page open until then.</li>
@@ -82,6 +82,7 @@ const MOUTHING_STYLES = [
 const SHORTEST_CLIP_MS = 700;
 const LONGEST_CLIP_MS = 12000;
 const PACE_START_MS = 500;
+const LOWEST_PICTURES_PER_SECOND = 25;
 
 // Everyone gets the same 10 sentences, so people can be compared.
 const QUESTIONS = [
@@ -98,6 +99,7 @@ let isSaved = true;
 let agreedAt = null;
 let paceTimers = [];
 let isPaceDone = false;
+let pictureCount = 0;
 
 function buildPrompts() {
   const allPrompts = [];
@@ -158,6 +160,7 @@ async function turnOnCamera() {
     element("saveButton").hidden = clips.length === 0;
   });
   element("preview").srcObject = cameraStream;
+  element("preview").requestVideoFrameCallback(countPictures);
   element("intro").hidden = true;
   element("recorder").hidden = false;
   showPrompt();
@@ -177,6 +180,11 @@ function startPacing({ answer, wordMs }) {
   }, PACE_START_MS + words.length * wordMs));
 }
 
+function countPictures() {
+  pictureCount++;
+  element("preview").requestVideoFrameCallback(countPictures);
+}
+
 function startRecording() {
   if (mediaRecorder || !cameraStream || clips.length === prompts.length) return;
   const chunks = [];
@@ -191,6 +199,7 @@ function startRecording() {
   const longestTimer = setTimeout(stopRecording, LONGEST_CLIP_MS);
   recorder.onstart = () => {
     startedAt = performance.now();
+    pictureCount = 0;
     element("cameraFrame").classList.add("recording");
     isPaceDone = false;
     element("status").textContent = "Recording. Follow the blue word.";
@@ -211,6 +220,8 @@ function startRecording() {
       element("status").textContent = "Too early. Keep holding until the blue mark has passed the last word.";
       return;
     }
+    const picturesPerSecond = pictureCount / ((performance.now() - startedAt) / 1000);
+    if (cameraStream.active) element("error").textContent = picturesPerSecond < LOWEST_PICTURES_PER_SECOND ? `Your camera is too slow (${Math.round(picturesPerSecond)} pictures a second). Put more light on your face, close other programs, and press "Redo last clip".` : "";
     const extension = mimeType.startsWith("video/mp4") ? "mp4" : "webm";
     clips.push({ fileName: `${prompts[clips.length].fileName}.${extension}`, blob: new Blob(chunks, { type: mimeType }) });
     isSaved = false;
