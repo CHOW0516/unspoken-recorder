@@ -82,7 +82,7 @@ const MOUTHING_STYLES = [
 const SHORTEST_CLIP_MS = 700;
 const LONGEST_CLIP_MS = 12000;
 const PACE_START_MS = 500;
-const LOWEST_PICTURES_PER_SECOND = 25;
+const LOWEST_PICTURES_PER_SECOND = 24.5;
 
 // Everyone gets the same 10 sentences, so people can be compared.
 const QUESTIONS = [
@@ -100,6 +100,7 @@ let agreedAt = null;
 let paceTimers = [];
 let isPaceDone = false;
 let pictureCount = 0;
+let firstPicture = 0;
 
 function buildPrompts() {
   const allPrompts = [];
@@ -180,8 +181,9 @@ function startPacing({ answer, wordMs }) {
   }, PACE_START_MS + words.length * wordMs));
 }
 
-function countPictures() {
-  pictureCount++;
+// presentedFrames also counts the pictures that came between two calls on a busy computer.
+function countPictures(now, details) {
+  pictureCount = details.presentedFrames;
   element("preview").requestVideoFrameCallback(countPictures);
 }
 
@@ -199,7 +201,7 @@ function startRecording() {
   const longestTimer = setTimeout(stopRecording, LONGEST_CLIP_MS);
   recorder.onstart = () => {
     startedAt = performance.now();
-    pictureCount = 0;
+    firstPicture = pictureCount;
     element("cameraFrame").classList.add("recording");
     isPaceDone = false;
     element("status").textContent = "Recording. Follow the blue word.";
@@ -220,7 +222,7 @@ function startRecording() {
       element("status").textContent = "Too early. Keep holding until the blue mark has passed the last word.";
       return;
     }
-    const picturesPerSecond = pictureCount / ((performance.now() - startedAt) / 1000);
+    const picturesPerSecond = (pictureCount - firstPicture) / ((performance.now() - startedAt) / 1000);
     if (cameraStream.active) element("error").textContent = picturesPerSecond < LOWEST_PICTURES_PER_SECOND ? `Your camera is too slow (${Math.round(picturesPerSecond)} pictures a second). Put more light on your face, close other programs, and press "Redo last clip".` : "";
     const extension = mimeType.startsWith("video/mp4") ? "mp4" : "webm";
     clips.push({ fileName: `${prompts[clips.length].fileName}.${extension}`, blob: new Blob(chunks, { type: mimeType }) });
