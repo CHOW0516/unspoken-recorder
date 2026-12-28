@@ -33,7 +33,7 @@
   <h1>Unspoken: help test lip reading</h1>
 
   <section id="intro">
-    <p>We are building an app that lets people who cannot speak make phone calls by mouthing words to a camera. Please help us check that it works on new faces. You will silently mouth 20 short sentences. It takes about 5 minutes.</p>
+    <p>We are building an app that lets people who cannot speak make phone calls by mouthing words to a camera. Please help us check that it works on new faces. You will silently mouth 40 short sentences. It takes about 10 minutes.</p>
     <div class="consent">
       <h2>What you agree to</h2>
       <ul>
@@ -41,13 +41,13 @@
         <li>The clips are used only to test this lip-reading project. They are not used to train it, published or shown in a demo.</li>
         <li>They are kept on the project owner's computer. You can stop now, or ask for your clips to be deleted at any time.</li>
       </ul>
-      <label>Your code, given by the person who invited you (not your name)<br><input type="text" id="personCode" maxlength="12" autocomplete="off" placeholder="for example P01"></label>
+      <label>Your code, given by the person who invited you (not your name)<br><input type="text" id="personCode" maxlength="12" autocomplete="off" placeholder="for example P03"></label>
       <label><input type="checkbox" id="adultBox"> I am 18 or older</label>
       <label><input type="checkbox" id="agreeBox"> I have read this and I agree to be recorded</label>
     </div>
     <ul>
       <li>Sit in good light with your whole face, chin included, inside the oval. No mask, and keep your hands away from your mouth.</li>
-      <li>Read the sentence first. Hold the <b>Space</b> key (or the button on a phone), wait for the red frame, mouth it word for word, then let go.</li>
+      <li>Read the sentence first. Hold the <b>Space</b> key (or the button on a phone) and wait for the red frame. Mouth the sentence word for word. Keep your lips still for a moment, then let go.</li>
       <li>Move your lips as if you were talking normally. Do not make a sound.</li>
       <li>Record all the sentences first. At the end, you download them together as one file. Keep this page open until then.</li>
     </ul>
@@ -76,13 +76,16 @@ const TAKES_PER_ANSWER = 1;
 const SHORTEST_CLIP_MS = 700;
 const LONGEST_CLIP_MS = 10000;
 
-// Each question has answers of about 3, 5, 7 and 9 words, to see where long sentences start to fail.
+// The second set of test sentences, for P03 and later. None of them is in the training page. P01 and P02 had another set of 20.
 const QUESTIONS = [
-  { question: "What would you like to order?", answers: ["one large pizza", "a large pizza with mushrooms", "I would like two pizzas for delivery", "can I have a small pizza and two drinks"] },
-  { question: "How are you feeling today?", answers: ["my head hurts", "I feel better than yesterday", "I could not sleep at all yesterday", "my back still hurts when I try to walk"] },
-  { question: "When can you come?", answers: ["Friday after lunch", "I can come tomorrow morning", "I will be there before six tonight", "can we move it to Monday morning next week"] },
-  { question: "Do you need any help?", answers: ["please help me", "please call my sister now", "I need someone to open the door", "can you bring my medicine when you come home"] },
-  { question: "What did you do today?", answers: ["I stayed home", "I went to the library", "I had lunch with my old friends", "I finished my homework and watched a movie tonight"] },
+  { question: "Hello, how may I help?", answers: ["I need a taxi at midnight", "is the swimming pool heated", "do you repair broken watches", "I missed a call from you this morning", "are you open on Sunday"] },
+  { question: "Where are you right now?", answers: ["outside the main entrance", "I am stuck in traffic near the airport", "still at the office", "in the garden with the children", "we just got off the bus"] },
+  { question: "Shall I change your appointment?", answers: ["yes, make it earlier", "no, leave it as it is", "Wednesday at ten would be perfect", "I cannot come before four", "is there anything free in January"] },
+  { question: "What should I buy at the shop?", answers: ["bread, butter and eggs", "we have run out of toothpaste", "do not forget the cat food", "twelve bananas and a melon", "get whatever looks fresh"] },
+  { question: "Why are you upset?", answers: ["nobody told me the truth", "I waited two hours for nothing", "it is not your fault", "they forgot my birthday", "I do not want to talk about it"] },
+  { question: "How is the new flat?", answers: ["bright but rather noisy", "the bathroom is tiny", "we moved in on Saturday", "I love the view from up here", "the rent is higher than before"] },
+  { question: "Did you find your wallet?", answers: ["yes, under the sofa", "no, I have looked everywhere", "a stranger handed it in", "it was in my other jacket", "I had to block all my cards"] },
+  { question: "Can you help me on Thursday?", answers: ["sure, what do you need", "not this week, I am afraid", "I am free after lunch", "ask my cousin instead", "remind me the day before"] },
 ];
 
 const element = (id) => document.getElementById(id);
@@ -125,7 +128,7 @@ function personCode() {
 }
 
 function checkConsent() {
-  element("startButton").disabled = !(personCode() && element("adultBox").checked && element("agreeBox").checked);
+  element("startButton").disabled = !(/^P(0[3-9]|[1-9][0-9])$/.test(personCode()) && element("adultBox").checked && element("agreeBox").checked);
 }
 
 async function turnOnCamera() {
@@ -166,7 +169,7 @@ function startRecording() {
   recorder.onstart = () => {
     startedAt = performance.now();
     element("cameraFrame").classList.add("recording");
-    element("status").textContent = "Recording. Mouth the answer, then let go.";
+    element("status").textContent = "Recording. Mouth the answer, keep still for a moment, then let go.";
   };
   recorder.ondataavailable = (event) => chunks.push(event.data);
   recorder.onstop = () => {
