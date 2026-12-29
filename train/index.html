@@ -47,7 +47,7 @@
     </div>
     <ul>
       <li>Sit in good light with your whole face, chin included, inside the oval. No mask, and keep your hands away from your mouth.</li>
-      <li>Read the sentence first. Hold the <b>Space</b> key (or the button on a phone) and wait for the red frame. Mouth the sentence word for word. Keep your lips still for a moment, then let go.</li>
+      <li>Read the sentence first. On a phone, tap the button once and take your finger off. On a computer, hold the <b>Space</b> key. Wait for the red frame. Mouth the sentence word for word. Keep your lips still for a moment, then tap the button again or let go of the key.</li>
       <li>Move your lips as if you were talking normally. Do not make a sound.</li>
       <li>Record all the sentences first. At the end, you download them together as one file. Keep this page open until then.</li>
     </ul>
@@ -63,7 +63,7 @@
     <p class="question" id="question"></p>
     <p class="answer" id="answer"></p>
     <p class="status" id="status" role="status"></p>
-    <button id="recordButton" class="primary">Hold to record</button>
+    <button id="recordButton" class="primary">Tap to start</button>
     <button id="undoButton" disabled>Redo last clip</button>
     <button id="saveButton" class="primary" hidden>Download all clips</button>
   </section>
@@ -75,6 +75,8 @@
 const TAKES_PER_ANSWER = 1;
 const SHORTEST_CLIP_MS = 700;
 const LONGEST_CLIP_MS = 10000;
+const PAUSE_AFTER_CLIP_MS = 800;
+const LOWEST_PICTURES_PER_SECOND = 24.5;
 
 // Ten sets of 40 sentences. The number in the person's code picks the set, so volunteers cover different words.
 let QUESTIONS = [];
@@ -908,6 +910,9 @@ let cameraStream = null;
 let mediaRecorder = null;
 let isSaved = true;
 let agreedAt = null;
+let isHoldingSpace = false;
+let pictureCount = 0;
+let firstPicture = 0;
 
 function buildPrompts() {
   const allPrompts = [];
@@ -964,9 +969,16 @@ async function turnOnCamera() {
     element("saveButton").hidden = clips.length === 0;
   });
   element("preview").srcObject = cameraStream;
+  element("preview").requestVideoFrameCallback?.(countPictures);
   element("intro").hidden = true;
   element("recorder").hidden = false;
   showPrompt();
+}
+
+// presentedFrames also counts the pictures that came between two calls on a busy device.
+function countPictures(now, details) {
+  pictureCount = details.presentedFrames;
+  element("preview").requestVideoFrameCallback(countPictures);
 }
 
 function startRecording() {
@@ -983,18 +995,26 @@ function startRecording() {
   const longestTimer = setTimeout(stopRecording, LONGEST_CLIP_MS);
   recorder.onstart = () => {
     startedAt = performance.now();
+    firstPicture = pictureCount;
+    element("recordButton").textContent = "Tap to stop";
     element("cameraFrame").classList.add("recording");
-    element("status").textContent = "Recording. Mouth the answer, keep still for a moment, then let go.";
+    element("status").textContent = `Recording. Mouth the answer, keep still for a moment, then ${isHoldingSpace ? "let go" : "tap the button again"}.`;
   };
   recorder.ondataavailable = (event) => chunks.push(event.data);
   recorder.onstop = () => {
     clearTimeout(longestTimer);
     mediaRecorder = null;
+    element("recordButton").textContent = "Tap to start";
+    // A late second tap must not start the next sentence by accident.
+    element("recordButton").disabled = true;
+    setTimeout(() => { element("recordButton").disabled = false; }, PAUSE_AFTER_CLIP_MS);
     element("cameraFrame").classList.remove("recording");
     if (!startedAt || performance.now() - startedAt < SHORTEST_CLIP_MS) {
-      element("status").textContent = "Too short. Hold the key a little longer.";
+      element("status").textContent = "Too short. Record this one again.";
       return;
     }
+    const picturesPerSecond = (pictureCount - firstPicture) / ((performance.now() - startedAt) / 1000);
+    if (cameraStream.active) element("error").textContent = pictureCount && picturesPerSecond < LOWEST_PICTURES_PER_SECOND ? `Your camera is too slow (${Math.round(picturesPerSecond)} pictures a second). Put more light on your face, close other apps, and press "Redo last clip".` : "";
     const extension = mimeType.startsWith("video/mp4") ? "mp4" : "webm";
     clips.push({ fileName: `${prompts[clips.length].fileName}.${extension}`, blob: new Blob(chunks, { type: mimeType }) });
     isSaved = false;
@@ -1075,19 +1095,27 @@ checkConsent();
 element("recordButton").addEventListener("contextmenu", (event) => event.preventDefault());
 element("undoButton").addEventListener("click", redoLastClip);
 element("saveButton").addEventListener("click", saveClips);
-element("recordButton").addEventListener("pointerdown", startRecording);
-window.addEventListener("pointerup", stopRecording);
-window.addEventListener("pointercancel", stopRecording);
-window.addEventListener("blur", stopRecording);
+// Phones often cancel a long press, so the button is tapped once to start and once to stop.
+element("recordButton").addEventListener("pointerdown", () => {
+  if (element("recordButton").disabled) return; // Chrome sends this event to disabled buttons too.
+  isHoldingSpace = false;
+  if (mediaRecorder) stopRecording();
+  else startRecording();
+});
+window.addEventListener("blur", () => { if (isHoldingSpace) stopRecording(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) stopRecording(); });
 window.addEventListener("keydown", (event) => {
   if (event.code !== "Space" || element("recorder").hidden) return;
   event.preventDefault();
-  if (!event.repeat) startRecording();
+  if (event.repeat) return;
+  isHoldingSpace = !mediaRecorder;
+  startRecording();
 });
 window.addEventListener("keyup", (event) => {
   if (event.code !== "Space" || element("recorder").hidden) return;
   event.preventDefault();
   stopRecording();
+  isHoldingSpace = false;
 });
 window.addEventListener("beforeunload", (event) => { if (!isSaved) event.preventDefault(); });
 </script>
