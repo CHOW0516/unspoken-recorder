@@ -78,7 +78,7 @@ const LONGEST_CLIP_MS = 10000;
 const PAUSE_AFTER_CLIP_MS = 800;
 const LOWEST_PICTURES_PER_SECOND = 24.5;
 
-// Ten sets of 40 sentences. The number in the person's code picks the set, so volunteers cover different words.
+// Fifteen sets of 40 sentences. The number in the person's code picks the set, so volunteers cover different words. A new code needs a new set.
 let QUESTIONS = [];
 const QUESTION_SETS = [
  [
@@ -900,6 +900,416 @@ const QUESTION_SETS = [
     "everyone was against it"
    ]
   }
+ ],
+ [
+  {
+   "question": "What is the parcel for?",
+   "answers": [
+    "a costume for the school play",
+    "tools for my workshop",
+    "it is a gift for a colleague",
+    "spare parts for the boiler",
+    "medicine for my grandfather"
+   ]
+  },
+  {
+   "question": "Can you hear that noise?",
+   "answers": [
+    "it sounds like a drill",
+    "the neighbours are arguing",
+    "probably just the wind",
+    "yes, it woke the whole street",
+    "a pipe is rattling in the ceiling"
+   ]
+  },
+  {
+   "question": "How do you get to work?",
+   "answers": [
+    "I cycle along the canal",
+    "my cousin gives me a lift",
+    "two buses and a short walk",
+    "I work from the spare bedroom",
+    "the tram stops outside our office"
+   ]
+  },
+  {
+   "question": "What did they say on the phone?",
+   "answers": [
+    "the delivery comes on Tuesday",
+    "they put me on hold",
+    "the number was engaged",
+    "somebody will ring us tomorrow",
+    "they need proof of my address"
+   ]
+  },
+  {
+   "question": "Would you like some help with the form?",
+   "answers": [
+    "yes, the print is blurry",
+    "which box do I tick",
+    "I have filled in both pages",
+    "my daughter usually does it",
+    "where should I sign"
+   ]
+  },
+  {
+   "question": "What is in the fridge?",
+   "answers": [
+    "half a jar of pickles",
+    "only milk and old cheese",
+    "the leftovers from last night",
+    "a chocolate cake for Emma",
+    "we should buy more vegetables"
+   ]
+  },
+  {
+   "question": "How is your back today?",
+   "answers": [
+    "stiff, but not too sore",
+    "I can bend a little further",
+    "the exercises really work",
+    "worse since I lifted that sofa",
+    "I need another cushion"
+   ]
+  },
+  {
+   "question": "Where shall we meet?",
+   "answers": [
+    "by the fountain in the square",
+    "at the top of the stairs",
+    "in front of the bakery",
+    "somewhere with free parking",
+    "I will pick you up"
+   ]
+  }
+ ],
+ [
+  {
+   "question": "What happened at the meeting?",
+   "answers": [
+    "we talked about the budget",
+    "nobody agreed on a date",
+    "the chairman arrived late",
+    "they chose a new treasurer",
+    "it finished before lunch"
+   ]
+  },
+  {
+   "question": "Do you need a doctor?",
+   "answers": [
+    "a nurse would be enough",
+    "I already saw one this morning",
+    "no, just some fresh air",
+    "yes, my ankle is broken",
+    "can the doctor visit me here"
+   ]
+  },
+  {
+   "question": "What is your favourite season?",
+   "answers": [
+    "spring, when the flowers open",
+    "I enjoy the long summer days",
+    "autumn has the best colours",
+    "winter, because I love skiing",
+    "I do not mind any of them"
+   ]
+  },
+  {
+   "question": "Is the shop still open?",
+   "answers": [
+    "it shuts in ten minutes",
+    "the lights are already off",
+    "yes, but the queue is long",
+    "they moved to Bridge Street",
+    "only the back entrance is"
+   ]
+  },
+  {
+   "question": "What should we do with the old furniture?",
+   "answers": [
+    "give the chairs to charity",
+    "sell the wardrobe online",
+    "the desk is worth keeping",
+    "chop it up for firewood",
+    "my nephew wants the bed"
+   ]
+  },
+  {
+   "question": "How was your flight?",
+   "answers": [
+    "bumpy, but we landed safely",
+    "my ears are still blocked",
+    "we sat on the runway for ages",
+    "the food was surprisingly good",
+    "they lost one of my suitcases"
+   ]
+  },
+  {
+   "question": "Can you describe the man?",
+   "answers": [
+    "tall, with a grey beard",
+    "he wore a red baseball cap",
+    "I only saw him from behind",
+    "he had a scar on his cheek",
+    "about thirty, with curly hair"
+   ]
+  },
+  {
+   "question": "What are your plans for the summer?",
+   "answers": [
+    "we rented a cottage in Wales",
+    "I hope to learn to swim",
+    "my parents are flying over",
+    "I will be decorating the house",
+    "we might sail to Greece"
+   ]
+  }
+ ],
+ [
+  {
+   "question": "Why did the machine stop?",
+   "answers": [
+    "a red button is blinking",
+    "the paper got jammed",
+    "someone pulled the plug",
+    "it overheated an hour ago",
+    "I pressed the wrong switch"
+   ]
+  },
+  {
+   "question": "What would you like to watch?",
+   "answers": [
+    "the football match at nine",
+    "a cartoon for the kids",
+    "that programme about whales",
+    "nothing with too much violence",
+    "you choose, I am half asleep"
+   ]
+  },
+  {
+   "question": "Did the medicine work?",
+   "answers": [
+    "the fever went down quickly",
+    "it made my stomach upset",
+    "not as well as I hoped",
+    "I sleep better because of it",
+    "I stopped after four doses"
+   ]
+  },
+  {
+   "question": "What is your new neighbour like?",
+   "answers": [
+    "she plays the piano beautifully",
+    "very polite, but a bit shy",
+    "he parks in our space",
+    "we have only waved so far",
+    "they invited us for coffee"
+   ]
+  },
+  {
+   "question": "How many people are coming?",
+   "answers": [
+    "at least a dozen",
+    "eleven, if Marcus joins us",
+    "fewer than we expected",
+    "twenty adults and six children",
+    "I am still counting the replies"
+   ]
+  },
+  {
+   "question": "What do you need for the journey?",
+   "answers": [
+    "a thick jumper and boots",
+    "snacks for the children",
+    "my ticket is in this pocket",
+    "a pillow for my neck",
+    "remember the phone charger"
+   ]
+  },
+  {
+   "question": "Can you see the house?",
+   "answers": [
+    "the roof is behind those trees",
+    "it has a white fence",
+    "I think we drove past it",
+    "the porch light is broken",
+    "yes, the gate is wide open"
+   ]
+  },
+  {
+   "question": "What did the letter say?",
+   "answers": [
+    "my application was approved",
+    "we owe them ninety pounds",
+    "I must reply within a month",
+    "the clinic has a new address",
+    "it was meant for someone else"
+   ]
+  }
+ ],
+ [
+  {
+   "question": "What is your garden like?",
+   "answers": [
+    "full of roses and weeds",
+    "we grow our own tomatoes",
+    "the grass needs cutting",
+    "birds nest in the apple tree",
+    "too shady for most plants"
+   ]
+  },
+  {
+   "question": "Can I take your coat?",
+   "answers": [
+    "thanks, it is soaking wet",
+    "I will keep it on",
+    "careful, my purse is inside",
+    "hang it beside the mirror",
+    "we are leaving in a moment"
+   ]
+  },
+  {
+   "question": "How did you hurt your hand?",
+   "answers": [
+    "I trapped it in a drawer",
+    "the oven door was hot",
+    "a wasp stung my thumb",
+    "playing tennis with Hannah",
+    "I cut it on a tin"
+   ]
+  },
+  {
+   "question": "What does your brother do?",
+   "answers": [
+    "he repairs fishing boats",
+    "he is a chef in Paris",
+    "he sells second hand cars",
+    "he retired from the army",
+    "he is training as a pilot"
+   ]
+  },
+  {
+   "question": "Do you want to change anything on the order?",
+   "answers": [
+    "remove the garlic bread",
+    "swap the rice for noodles",
+    "make it three portions",
+    "deliver it to the side door",
+    "leave out the onions"
+   ]
+  },
+  {
+   "question": "Why is the road closed?",
+   "answers": [
+    "a lorry has tipped over",
+    "they are fixing a water main",
+    "there is a parade at noon",
+    "the river flooded the tunnel",
+    "police are checking every car"
+   ]
+  },
+  {
+   "question": "When is the baby due?",
+   "answers": [
+    "at the end of February",
+    "any day now, we think",
+    "in roughly six weeks",
+    "the scan is on Wednesday",
+    "she came a fortnight early"
+   ]
+  },
+  {
+   "question": "What do you think of the plan?",
+   "answers": [
+    "it sounds risky to me",
+    "I like the first part",
+    "we should ask an expert",
+    "it could save us thousands",
+    "let me think it over"
+   ]
+  }
+ ],
+ [
+  {
+   "question": "What is wrong with your phone?",
+   "answers": [
+    "the battery dies by noon",
+    "I cracked it on the pavement",
+    "it will not connect to anything",
+    "the speaker sounds fuzzy",
+    "I forgot the unlock code"
+   ]
+  },
+  {
+   "question": "Have you been here before?",
+   "answers": [
+    "once, when I was a student",
+    "this is my first visit",
+    "we come every summer",
+    "yes, but it has changed so much",
+    "I grew up around the corner"
+   ]
+  },
+  {
+   "question": "What kind of bread would you like?",
+   "answers": [
+    "a sliced brown loaf",
+    "something without any seeds",
+    "four crusty rolls",
+    "the one with olives in it",
+    "whichever came out most recently"
+   ]
+  },
+  {
+   "question": "How are the wedding plans going?",
+   "answers": [
+    "the invitations went out today",
+    "we still need a photographer",
+    "her dress does not fit yet",
+    "the cake has three layers",
+    "my mother is choosing the flowers"
+   ]
+  },
+  {
+   "question": "Can you move a little?",
+   "answers": [
+    "my foot is caught",
+    "yes, if you hold me",
+    "not without my walking stick",
+    "push the chair back first",
+    "it hurts to turn my neck"
+   ]
+  },
+  {
+   "question": "What time did they leave?",
+   "answers": [
+    "shortly before sunset",
+    "as soon as the rain stopped",
+    "I did not notice them go",
+    "around twenty past eleven",
+    "they are packing the van now"
+   ]
+  },
+  {
+   "question": "Is there a problem with the room?",
+   "answers": [
+    "the window faces a brick wall",
+    "there are no clean towels",
+    "it smells of cigarettes",
+    "the bed is far too soft",
+    "we asked for two singles"
+   ]
+  },
+  {
+   "question": "What did you learn today?",
+   "answers": [
+    "how to change a tyre",
+    "a few words of Japanese",
+    "the capital of Norway",
+    "patience, more than anything",
+    "that spiders have eight eyes"
+   ]
+  }
  ]
 ];
 
@@ -946,12 +1356,12 @@ function personCode() {
 }
 
 function checkConsent() {
-  element("startButton").disabled = !(/^T(0[1-9]|[1-9][0-9])$/.test(personCode()) && element("adultBox").checked && element("agreeBox").checked);
+  element("startButton").disabled = !(/^T(0[1-9]|1[0-5])$/.test(personCode()) && element("adultBox").checked && element("agreeBox").checked);
 }
 
 async function turnOnCamera() {
   agreedAt = new Date().toISOString();
-  QUESTIONS = QUESTION_SETS[(Number(personCode().slice(1)) - 1) % QUESTION_SETS.length];
+  QUESTIONS = QUESTION_SETS[Number(personCode().slice(1)) - 1];
   prompts = buildPrompts();
   element("error").textContent = "";
   try {
