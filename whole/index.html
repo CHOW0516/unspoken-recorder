@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unspoken · Whole sentences</title>
+<style>
+  body { font: 18px/1.5 system-ui, sans-serif; margin: 0; background: #f6f5f2; color: #1d1d1b; }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 24px; margin: 0 0 8px; }
+  p { margin: 8px 0; }
+  .camera { position: relative; margin: 16px 0; border-radius: 12px; overflow: hidden; background: #222; aspect-ratio: 4 / 3; width: min(100%, 64vh); }
+  .camera.recording { outline: 6px solid #d12f2f; }
+  video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
+  .face-guide { position: absolute; left: 50%; top: 50%; width: 38%; height: 74%; transform: translate(-50%, -50%); border: 3px dashed rgba(255,255,255,.7); border-radius: 50%; }
+  .question { color: #5b5a55; }
+  .answer { font-size: 40px; font-weight: 700; line-height: 1.2; margin: 4px 0 12px; }
+  .status { min-height: 1.5em; font-weight: 600; }
+  button { font: inherit; font-weight: 600; padding: 12px 20px; border-radius: 8px; border: 1px solid #1d1d1b; background: #fff; color: #1d1d1b; cursor: pointer; }
+  button.primary { background: #1d1d1b; color: #fff; }
+  button:disabled { opacity: .4; cursor: default; }
+  button:focus-visible { outline: 3px solid #2f6fd1; outline-offset: 2px; }
+  input[type=text] { font: inherit; padding: 10px 12px; border-radius: 8px; border: 1px solid #1d1d1b; width: min(100%, 260px); box-sizing: border-box; }
+  label { display: block; margin: 12px 0; }
+  .consent { background: #fff; border-radius: 12px; padding: 4px 18px 12px; margin: 16px 0; }
+  .consent h2 { font-size: 20px; margin: 12px 0 0; }
+  #recordButton { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  [hidden] { display: none !important; }
+  #personCode {display:block; margin-top:6px; text-transform:uppercase}
+  textarea {display:block;width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid #777;border-radius:8px}
+  #group,#count {font-weight:600;color:#225447}
+  .answer {font-size:clamp(22px,4.6vw,34px)}
+  .camera {width:min(100%,48vh);margin:8px auto}
+  #recorder {text-align:center}
+  #recorder button {margin:4px}
+  #recordButton {background:#165344}
+  @media (max-height:740px){.camera {width:min(100%,36vh)} .question {font-size:15px} .answer {font-size:22px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Unspoken · Whole sentences</h1>
+
+  <section id="intro">
+    <p>We are building an app that lets people who cannot speak make phone calls by mouthing words to a camera. Silently mouth 40 complete replies in English, including five you write yourself. Allow about 15 minutes.</p>
+    <div class="consent">
+      <h2>What you agree to</h2>
+      <ul>
+        <li>This page records video of your face, with no sound. Nothing is uploaded: the clips stay on your device until you send the file yourself.</li>
+      </ul>
+      <label>Your volunteer code<input type="text" id="personCode" maxlength="3" autocomplete="off" placeholder="Enter your code"></label>
+      <p id="group" role="status"></p>
+      <ul id="training" hidden><li>The clips are used to train and check a lip-reading model. The finished model may be shared with others, but your videos will never be published or shown in a demo.</li>
+        <li>They are kept on the project owner's computer, and may be copied to a private rented computer for training, then deleted there. You can stop now, or ask for your clips to be deleted at any time. A model that has already been trained cannot forget them.</li></ul>
+      <ul id="testing" hidden><li>The clips are used only to test this lip-reading project. They are not used to train it, published or shown in a demo.</li>
+        <li>They are kept on the project owner's computer. You can stop now, or ask for your clips to be deleted at any time.</li></ul>
+      <label><input type="checkbox" id="adultBox"> I am 18 or older</label>
+      <label><input type="checkbox" id="agreeBox"> I have read this and I agree to be recorded</label>
+    </div>
+    <ul>
+      <li>Sit in good light with your whole face, chin included, inside the oval. No mask, and keep your hands away from your mouth.</li>
+      <li>Read the sentence first. On a phone, tap the button once and take your finger off. On a computer, hold the <b>Space</b> key. Wait for the red frame. Mouth the sentence word for word. Keep your lips still for a moment, then tap the button again or let go of the key.</li>
+      <li>Move your lips as if you were talking normally. Do not make a sound.</li>
+      <li>Record all the sentences first. At the end, you download them together as one file. Keep this page open until then.</li>
+    </ul>
+    <section class="consent" id="own" hidden>
+      <h2>Five replies in your own words</h2>
+      <p>Write a different reply to each question as if talking to a friend. Use 5 to 15 words each. Make up the details and leave out private information. These replies will appear during recording.</p>
+      <div id="fields"></div>
+      <p id="count" role="status"></p>
+    </section>
+    <p>Keep the whole sentence together. Use your normal pace and natural lip movements. Redo a clip only for a recording problem or if you mouthed different words.</p>
+    <button id="startButton" class="primary" disabled>Turn on camera</button>
+  </section>
+
+  <section id="recorder" hidden>
+    <div class="camera" id="cameraFrame">
+      <video id="preview" autoplay playsinline muted></video>
+      <div class="face-guide"></div>
+    </div>
+    <p id="progress"></p>
+    <p class="question" id="question"></p>
+    <p class="answer" id="answer"></p>
+    <p class="status" id="status" role="status"></p>
+    <button id="recordButton" class="primary">Tap to start</button>
+    <button id="undoButton" disabled>Redo last clip</button>
+    <button id="saveButton" class="primary" hidden>Download all clips</button>
+  </section>
+
+  <p class="status" id="error" role="alert"></p>
+</main>
+
+<script>
+const TAKES_PER_ANSWER = 1;
+const SHORTEST_CLIP_MS = 700;
+const LONGEST_CLIP_MS = 12000;
+const PAUSE_AFTER_CLIP_MS = 800;
+const LOWEST_PICTURES_PER_SECOND = 24.5;
+
+const banks = [
+ [
+  {
+   "question": "Can you talk now?",
+   "answers": [
+    "Give me a second",
+    "Sure go ahead",
+    "Just a minute please",
+    "Sorry I'm busy",
+    "Call me later"
+   ]
+  },
+  {
+   "question": "Where are you?",
+   "answers": [
+    "I'm waiting outside the main entrance",
+    "I'm still on the train",
+    "I'm just leaving the office",
+    "I'm near the ticket counter",
+    "I'm standing by the lift"
+   ]
+  },
+  {
+   "question": "What would you like?",
+   "answers": [
+    "I'd like two drinks with ice",
+    "Please leave out the onions",
+    "Can I get some extra sauce",
+    "Just the usual for me please",
+    "I'll have the smaller one"
+   ]
+  },
+  {
+   "question": "What should we do about dinner?",
+   "answers": [
+    "Can I have two sets of fried chicken please",
+    "I'll pick up something to eat on my way home from work",
+    "Could you ask if they still have any vegetarian meals left",
+    "I already ordered dinner so you don't need to cook tonight",
+    "Let's meet outside the restaurant after you finish your last class"
+   ]
+  },
+  {
+   "question": "When should I come over?",
+   "answers": [
+    "I might be a little late because the bus hasn't arrived yet",
+    "Can you call me when you're about ten minutes away",
+    "I'll be home after seven if that works for you",
+    "Could we move it to Friday because I'm working tomorrow morning",
+    "Please wait until I finish my meeting before you come upstairs"
+   ]
+  },
+  {
+   "question": "What's happening with your order?",
+   "answers": [
+    "I think they sent me the wrong size again",
+    "The driver said he couldn't find the entrance to my building",
+    "Can you check whether my order has already been picked up",
+    "I'm still waiting for the refund you promised me last week",
+    "I need to change the delivery address before the parcel leaves"
+   ]
+  },
+  {
+   "question": "Which place or dish do you mean?",
+   "answers": [
+    "Chicken rice from Ipoh",
+    "The station at KL Sentral",
+    "A plate of char kway teow",
+    "The food court at Mid Valley",
+    "Nasi lemak with extra sambal"
+   ]
+  }
+ ],
+ [
+  {
+   "question": "How did it go?",
+   "answers": [
+    "Pretty good actually",
+    "It went well",
+    "Not too bad",
+    "All sorted now",
+    "I have no idea"
+   ]
+  },
+  {
+   "question": "What are you doing later?",
+   "answers": [
+    "I'm visiting my grandparents after lunch",
+    "I'll probably stay home and rest",
+    "I need to buy some groceries",
+    "We're going out for a movie",
+    "I'm taking my dog for a walk"
+   ]
+  },
+  {
+   "question": "What do you need?",
+   "answers": [
+    "Could you send me the details",
+    "I need a bigger bag",
+    "Can you help me carry this",
+    "Please save a seat for me",
+    "I'd like a copy by email"
+   ]
+  },
+  {
+   "question": "What happened on the way here?",
+   "answers": [
+    "The train was so crowded that I had to wait for the next one",
+    "My friend dropped me off on the other side of the road",
+    "I took a wrong turn and ended up near the old market",
+    "The rain started just as I was getting off the bus",
+    "I left my umbrella in the car and had to go back"
+   ]
+  },
+  {
+   "question": "Is there anything else for the order?",
+   "answers": [
+    "Could I get three pieces of grilled fish with rice please",
+    "Please put the drinks in a separate bag so they don't spill",
+    "I want the same meal as yesterday but without the soup",
+    "Would you mind checking if the cake has any nuts in it",
+    "Please bring an extra bowl because we're sharing the noodles"
+   ]
+  },
+  {
+   "question": "What should I tell the others?",
+   "answers": [
+    "Tell them I'm running late and they can start without me",
+    "I can join the call as soon as my laptop finishes updating",
+    "Could you remind everyone to bring their own water bottle tomorrow",
+    "We should probably cancel the picnic if it keeps raining like this",
+    "I won't be able to make it to practice this weekend"
+   ]
+  },
+  {
+   "question": "Which place or dish do you mean?",
+   "answers": [
+    "Roti canai with dhal",
+    "The shops near Bukit Bintang",
+    "Penang curry noodles",
+    "The bus to Johor Bahru",
+    "A glass of teh tarik"
+   ]
+  }
+ ]
+];
+const personal = [
+  ["What are you up to this evening?", "What would you like to eat?", "Why are you running late?", "How should we get there?", "What did you do yesterday?"],
+  ["How was your weekend?", "What should I bring to the party?", "Where should we meet tomorrow?", "Why did you call me earlier?", "What do you want to do on your day off?"]
+];
+const codes = ["T17","T18","T19","P09","P10"];
+let QUESTIONS = [];
+const element = (id) => document.getElementById(id);
+let prompts = [];
+const clips = [];
+let cameraStream = null;
+let mediaRecorder = null;
+let isSaved = true;
+let agreedAt = null;
+let isHoldingSpace = false;
+let pictureCount = 0;
+let firstPicture = 0;
+
+function buildPrompts() {
+  const allPrompts = [];
+  for (let take = 1; take <= TAKES_PER_ANSWER; take++) {
+    const round = [];
+    QUESTIONS.forEach((entry, questionIndex) => entry.answers.forEach((answer, answerIndex) => {
+      round.push({ question: entry.question, answer, fileName: `q${questionIndex + 1}_a${answerIndex + 1}_t${take}` });
+    }));
+    for (let last = round.length - 1; last > 0; last--) {
+      const other = Math.floor(Math.random() * (last + 1));
+      [round[last], round[other]] = [round[other], round[last]];
+    }
+    allPrompts.push(...round);
+  }
+  return allPrompts;
+}
+
+function showPrompt() {
+  const isFinished = clips.length === prompts.length;
+  element("progress").textContent = `${clips.length} of ${prompts.length} clips done`;
+  element("question").textContent = isFinished ? "" : `They ask: "${prompts[clips.length].question}"`;
+  element("answer").textContent = isFinished ? "All done. Thank you!" : prompts[clips.length].answer;
+  element("recordButton").hidden = isFinished;
+  element("undoButton").disabled = clips.length === 0;
+  element("saveButton").hidden = !isFinished;
+  element("saveButton").textContent = `Download all ${prompts.length} clips`;
+}
+
+function personCode() {
+  return element("personCode").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+let group = -1;
+let started = false;
+function ownReplies() {
+  return Array.from(element("fields").querySelectorAll("textarea"), input => input.value.trim().replace(/\s+/g, " "));
+}
+function checkConsent() {
+  const code = personCode();
+  const next = codes.includes(code) ? Number(code.startsWith("P")) : -1;
+  if (group !== next) {
+    group = next;
+    element("fields").replaceChildren();
+    element("adultBox").checked = element("agreeBox").checked = false;
+    if (group >= 0) for (const question of personal[group]) {
+      const label = document.createElement("label");
+      label.textContent = question;
+      const field = document.createElement("textarea");
+      field.maxLength = 160;
+      field.rows = 2;
+      field.addEventListener("input", checkConsent);
+      label.append(field);
+      element("fields").append(label);
+    }
+  }
+  element("training").hidden = group !== 0;
+  element("testing").hidden = group !== 1;
+  element("own").hidden = group < 0;
+  element("group").textContent = group < 0 ? "Enter the three-character code from your invitation." : code + (group ? " · Testing only" : " · Training and checking");
+  const values = ownReplies();
+  const valid = values.filter(t => {
+    const n = (t.match(/[a-z0-9]+(?:['’-][a-z0-9]+)*/gi) || []).length;
+    return n >= 5 && n <= 15;
+  });
+  const count = new Set(valid.map(t => t.toLowerCase())).size;
+  element("count").textContent = count + " of 5 replies ready";
+  element("startButton").disabled = started || group < 0 || count !== 5 || !element("adultBox").checked || !element("agreeBox").checked;
+}
+
+async function turnOnCamera() {
+  checkConsent();
+  if (element("startButton").disabled) return;
+  started = true;
+  element("intro").inert = true;
+  agreedAt = new Date().toISOString();
+  QUESTIONS = [...banks[group], ...ownReplies().map((answer,i) => ({question:personal[group][i], answers:[answer]}))];
+  prompts = buildPrompts();
+  element("error").textContent = "";
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { width: { ideal: 1280 }, height: { ideal: 960 }, frameRate: { ideal: 30 }, facingMode: "user" },
+    });
+  } catch (cameraError) {
+    started = false;
+    element("intro").inert = false;
+    checkConsent();
+    element("error").textContent = `The camera did not start (${cameraError.name}). Allow camera access, close other apps that use it, then try again.`;
+    return;
+  }
+  cameraStream.getVideoTracks()[0].addEventListener("ended", () => {
+    element("error").textContent = "The camera stopped. Download the clips you have, then reload the page.";
+    element("saveButton").textContent = "Download clips";
+    element("saveButton").hidden = clips.length === 0;
+  });
+  element("preview").srcObject = cameraStream;
+  element("preview").requestVideoFrameCallback?.(countPictures);
+  element("intro").hidden = true;
+  element("recorder").hidden = false;
+  showPrompt();
+  window.scrollTo(0,0);
+}
+
+// presentedFrames also counts the pictures that came between two calls on a busy device.
+function countPictures(now, details) {
+  pictureCount = details.presentedFrames;
+  element("preview").requestVideoFrameCallback(countPictures);
+}
+
+function startRecording() {
+  if (element("recordButton").disabled || mediaRecorder || !cameraStream || clips.length === prompts.length) return;
+  const chunks = [];
+  let startedAt = 0;
+  const mimeType = ["video/webm;codecs=vp8", "video/webm", "video/mp4"].find((type) => MediaRecorder.isTypeSupported(type));
+  if (!mimeType) {
+    element("error").textContent = "This browser cannot record. Please use an up-to-date Chrome, Edge or Safari.";
+    return;
+  }
+  const recorder = new MediaRecorder(cameraStream, { mimeType, videoBitsPerSecond: 4_000_000 });
+  mediaRecorder = recorder;
+  const longestTimer = setTimeout(stopRecording, LONGEST_CLIP_MS);
+  recorder.onstart = () => {
+    startedAt = performance.now();
+    firstPicture = pictureCount;
+    element("recordButton").textContent = "Tap to stop";
+    element("cameraFrame").classList.add("recording");
+    element("status").textContent = `Recording. Mouth the answer, keep still for a moment, then ${isHoldingSpace ? "let go" : "tap the button again"}.`;
+  };
+  recorder.ondataavailable = (event) => chunks.push(event.data);
+  recorder.onstop = () => {
+    clearTimeout(longestTimer);
+    mediaRecorder = null;
+    element("recordButton").textContent = "Tap to start";
+    // A late second tap must not start the next sentence by accident.
+    element("recordButton").disabled = true;
+    setTimeout(() => { element("recordButton").disabled = false; }, PAUSE_AFTER_CLIP_MS);
+    element("cameraFrame").classList.remove("recording");
+    if (!chunks.some(chunk => chunk.size) || !startedAt || performance.now() - startedAt < SHORTEST_CLIP_MS) {
+      element("status").textContent = "Too short. Record this one again.";
+      return;
+    }
+    const picturesPerSecond = (pictureCount - firstPicture) / ((performance.now() - startedAt) / 1000);
+    if (cameraStream.active) element("error").textContent = pictureCount && picturesPerSecond < LOWEST_PICTURES_PER_SECOND ? `Your camera is too slow (${Math.round(picturesPerSecond)} pictures a second). Put more light on your face, close other apps, and press "Redo last clip".` : "";
+    const extension = mimeType.startsWith("video/mp4") ? "mp4" : "webm";
+    clips.push({ fileName: `${prompts[clips.length].fileName}.${extension}`, blob: new Blob(chunks, { type: mimeType }) });
+    isSaved = false;
+    element("status").textContent = clips.length === prompts.length ? "Last step: press the download button before you close this page." : "Recorded. Next one.";
+    showPrompt();
+  };
+  try {
+    recorder.start();
+  } catch (error) {
+    clearTimeout(longestTimer);
+    mediaRecorder = null;
+    element("error").textContent = "Recording failed. Check camera access and try again.";
+  }
+}
+
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+}
+
+function redoLastClip() {
+  if (mediaRecorder || clips.length === 0) return;
+  clips.pop();
+  element("status").textContent = "Record this one again.";
+  showPrompt();
+}
+
+function crc32(bytes) {
+  let checksum = 0xffffffff;
+  for (const byte of bytes) {
+    checksum ^= byte;
+    for (let bit = 0; bit < 8; bit++) checksum = (checksum >>> 1) ^ (checksum & 1 ? 0xedb88320 : 0);
+  }
+  return (checksum ^ 0xffffffff) >>> 0;
+}
+
+// Builds a plain, uncompressed zip file so the page needs no library.
+function buildZip(files) {
+  const localParts = [];
+  const directoryParts = [];
+  let offset = 0;
+  let directorySize = 0;
+  for (const file of files) {
+    const nameBytes = new TextEncoder().encode(file.name);
+    const shared = new DataView(new ArrayBuffer(26));
+    shared.setUint16(0, 20, true);
+    shared.setUint16(8, 0x21, true);
+    shared.setUint32(10, crc32(file.bytes), true);
+    shared.setUint32(14, file.bytes.length, true);
+    shared.setUint32(18, file.bytes.length, true);
+    shared.setUint16(22, nameBytes.length, true);
+    localParts.push(new Uint8Array([0x50, 0x4b, 3, 4]), shared.buffer, nameBytes, file.bytes);
+
+    const tail = new DataView(new ArrayBuffer(14));
+    tail.setUint32(10, offset, true);
+    directoryParts.push(new Uint8Array([0x50, 0x4b, 1, 2, 20, 0]), shared.buffer, tail.buffer, nameBytes);
+    directorySize += 46 + nameBytes.length;
+    offset += 30 + nameBytes.length + file.bytes.length;
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, files.length, true);
+  end.setUint16(10, files.length, true);
+  end.setUint32(12, directorySize, true);
+  end.setUint32(16, offset, true);
+  return new Blob([...localParts, ...directoryParts, end.buffer], { type: "application/zip" });
+}
+
+async function saveClips() {
+  const consent = { personCode: personCode(), agreedAt, isAdult: true, use: group ? "testing only" : "training and checking", collection: "whole-sentences-v1" };
+  const files = [{ name: "consent.json", bytes: new TextEncoder().encode(JSON.stringify(consent, null, 2)) }, { name: "questions.json", bytes: new TextEncoder().encode(JSON.stringify(QUESTIONS, null, 2)) }];
+  for (const clip of clips) files.push({ name: clip.fileName, bytes: new Uint8Array(await clip.blob.arrayBuffer()) });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(buildZip(files));
+  const zipName = `lip-${group ? "sentences" : "training"}-${personCode()}.zip`;
+  link.download = zipName;
+  link.click();
+  isSaved = true;
+  element("status").textContent = `Look for ${zipName} in Downloads. Check the file is saved before closing this page. Send it privately to the person who invited you.`;
+}
+
+function loadInvitation() {
+  if (started) return;
+  const invited = location.hash.slice(1).toUpperCase();
+  const code = element("personCode");
+  code.readOnly = codes.includes(invited);
+  code.value = code.readOnly ? invited : "";
+  element("adultBox").checked = element("agreeBox").checked = false;
+  checkConsent();
+}
+loadInvitation();
+window.addEventListener("hashchange", loadInvitation);
+element("startButton").addEventListener("click", turnOnCamera);
+for (const id of ["personCode", "adultBox", "agreeBox"]) element(id).addEventListener("input", checkConsent);
+checkConsent();
+element("recordButton").addEventListener("contextmenu", (event) => event.preventDefault());
+element("undoButton").addEventListener("click", redoLastClip);
+element("saveButton").addEventListener("click", saveClips);
+// Phones often cancel a long press, so the button is tapped once to start and once to stop.
+element("recordButton").addEventListener("pointerdown", () => {
+  if (element("recordButton").disabled) return; // Chrome sends this event to disabled buttons too.
+  isHoldingSpace = false;
+  if (mediaRecorder) stopRecording();
+  else startRecording();
+});
+window.addEventListener("blur", () => { if (isHoldingSpace) stopRecording(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) stopRecording(); });
+window.addEventListener("keydown", (event) => {
+  if (event.code !== "Space" || element("recorder").hidden) return;
+  event.preventDefault();
+  if (event.repeat) return;
+  isHoldingSpace = !mediaRecorder;
+  startRecording();
+});
+window.addEventListener("keyup", (event) => {
+  if (event.code !== "Space" || element("recorder").hidden) return;
+  event.preventDefault();
+  stopRecording();
+  isHoldingSpace = false;
+});
+window.addEventListener("beforeunload", (event) => { if (!isSaved) event.preventDefault(); });
+</script>
+</body>
+</html>
